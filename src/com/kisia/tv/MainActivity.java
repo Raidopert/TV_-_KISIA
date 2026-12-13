@@ -92,31 +92,42 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    // Кнопки пульта → события клавиатуры (стрелки/OK/BACK/SPACE уже обрабатывает приложение)
+    // Кнопки пульта → события клавиатуры (стрелки/BACK/SPACE обрабатывает приложение)
+    // DPAD_CENTER/ENTER НЕ перехватываем: WebView сам кликает сфокусированный элемент.
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             int k = event.getKeyCode();
             if (k == KeyEvent.KEYCODE_BACK) {
-                dispatchKeyToWeb("Back");
-                return true;
-            }
-            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) {
-                dispatchKeyToWeb("Enter");
+                dispatchKeyToWeb("Backspace");
                 return true;
             }
             if (k == KeyEvent.KEYCODE_DPAD_UP) { dispatchKeyToWeb("ArrowUp"); return true; }
             if (k == KeyEvent.KEYCODE_DPAD_DOWN) { dispatchKeyToWeb("ArrowDown"); return true; }
             if (k == KeyEvent.KEYCODE_DPAD_LEFT) { dispatchKeyToWeb("ArrowLeft"); return true; }
             if (k == KeyEvent.KEYCODE_DPAD_RIGHT) { dispatchKeyToWeb("ArrowRight"); return true; }
-            if (k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || k == KeyEvent.KEYCODE_MEDIA_PAUSE) {
+            if (k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || k == KeyEvent.KEYCODE_MEDIA_PAUSE || k == KeyEvent.KEYCODE_MEDIA_PLAY) {
                 dispatchKeyToWeb(" ");
                 return true;
             }
-            if (k == KeyEvent.KEYCODE_MEDIA_REWIND) { dispatchKeyToWeb("ArrowLeft"); return true; }
-            // Цветные клавиши пульта → приложение: красная = BACK, жёлтая = избранное
+            if (k == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || k == KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD) {
+                seekForward();
+                return true;
+            }
+            if (k == KeyEvent.KEYCODE_MEDIA_REWIND || k == KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD) {
+                seekBackward();
+                return true;
+            }
             // Прочие кнопки (цветные, субтитры) — можно добавить позже
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    private void seekForward() {
+        web.evaluateJavascript("try{const v=document.querySelector('video');if(v){v.currentTime=Math.min(v.currentTime+30,v.duration||1e9)}}catch(e){}", null);
+    }
+
+    private void seekBackward() {
+        web.evaluateJavascript("try{const v=document.querySelector('video');if(v){v.currentTime=Math.max(v.currentTime-30,0)}}catch(e){}", null);
     }
 
     private void dispatchKeyToWeb(String key) {
