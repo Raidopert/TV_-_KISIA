@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Видеопросмотр Шоу Екатерины Леопольдовны</title>
+<script src="/hls.min.js"></script>
+<style>
+  :root {
+    --bg: #160618;
+    --bg2: #2b0b33;
+    --card: #33123c;
+    --card-hi: #571d68;
+    --magenta: #ff4fd8;
+    --violet: #a64ee8;
+    --gold: #ffc846;
+    --green: #4cd964;
+    --cream: #fff3e8;
+    --muted: #c9a9e0;
+    --leopard: #ff8a3d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(90% 70% at 50% 0%, #4a1256 0%, var(--bg) 60%, #0b0410 100%);
+    color: var(--cream);
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    min-height: 100vh;
+  }
+  /* Леопардовые пятна — фоновый узор */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    opacity: .16;
+    background-image:
+      radial-gradient(38px 26px at 7% 12%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(30px 22px at 19% 32%, var(--gold) 59%, transparent 60%),
+      radial-gradient(42px 28px at 33% 8%,  var(--leopard) 60%, transparent 61%),
+      radial-gradient(26px 20px at 28% 52%, var(--gold) 59%, transparent 60%),
+      radial-gradient(40px 26px at 44% 24%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(32px 22px at 52% 44%, var(--gold) 59%, transparent 60%),
+      radial-gradient(36px 26px at 62% 10%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(28px 20px at 70% 36%, var(--gold) 59%, transparent 60%),
+      radial-gradient(44px 28px at 82% 14%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(30px 22px at 90% 46%, var(--gold) 59%, transparent 60%),
+      radial-gradient(34px 24px at 12% 70%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(28px 20px at 24% 88%, var(--gold) 59%, transparent 60%),
+      radial-gradient(40px 26px at 48% 78%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(26px 20px at 64% 90%, var(--gold) 59%, transparent 60%),
+      radial-gradient(36px 24px at 80% 72%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(30px 22px at 95% 88%, var(--gold) 59%, transparent 60%);
+  }
+  #app { position: relative; z-index: 1; }
+
+  header.app {
+    display: flex; align-items: center; gap: clamp(10px, 2vw, 28px);
+    padding: clamp(10px, 2vh, 22px) clamp(14px, 3vw, 48px);
+    flex-wrap: wrap;
+    border-bottom: 2px solid rgba(255,79,216,.25);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { width: clamp(44px, 6vw, 84px); height: auto; border-radius: 18%; border: 2px solid var(--magenta); }
+  .brand h1 {
+    font-size: clamp(1.05rem, 2.6vw, 2.1rem); margin: 0; line-height: 1.15;
+    background: linear-gradient(90deg, var(--cream) 0%, var(--gold) 45%, var(--magenta) 80%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    letter-spacing: 1px;
+  }
+  .brand .sub { color: var(--muted); font-size: clamp(.62rem, 1.3vw, .95rem); }
+  .brand .sub b { color: var(--gold); }
+  .spacer { flex: 1; }
+  .hint { color: var(--muted); font-size: clamp(.65rem, 1.3vw, .9rem); padding: 6px clamp(14px,3vw,48px); }
+  main { padding: clamp(8px, 2vh, 24px) clamp(14px, 3vw, 48px) 64px; }
+  .section { margin: clamp(14px, 3vh, 34px) 0; }
+  .section h2 {
+    font-size: clamp(1rem, 2vw, 1.45rem); color: var(--gold);
+    border-bottom: 2px dotted rgba(255,138,61,.45); padding-bottom: 6px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 22vw, 260px), 1fr));
+    gap: clamp(10px, 1.6vw, 22px);
+  }
+  .tile {
+    background: linear-gradient(160deg, var(--card), var(--bg2));
+    border: 2px solid #5d2470; border-radius: 16px;
+    padding: clamp(12px, 1.6vw, 22px); min-height: clamp(96px, 14vh, 150px);
+    display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+    transition: transform .12s, border-color .12s, box-shadow .12s;
+    outline: none; position: relative; overflow: hidden;
+  }
+  .tile::after { /* маленькие пятна на плитках */
+    content: ""; position: absolute; right: -12px; bottom: -14px; width: 74px; height: 54px;
+    background:
+      radial-gradient(22px 16px at 30% 40%, var(--leopard) 60%, transparent 61%),
+      radial-gradient(18px 13px at 65% 70%, var(--gold) 59%, transparent 60%);
+    opacity: .22; pointer-events: none;
+  }
+  .tile:hover { border-color: var(--magenta); }
+  .tile:focus, button:focus, .sbtn:focus, .seekb:focus {
+    outline: 3px solid var(--magenta); outline-offset: 2px;
+    transform: scale(1.04); box-shadow: 0 0 26px rgba(255,79,216,.5);
+    border-color: var(--magenta);
+  }
+  .tile-top { display: flex; justify-content: space-between; align-items: center; }
+  .badge {
+    background: rgba(87,29,104,.9); color: var(--cream);
+    border-radius: 999px; padding: 3px 10px; font-size: clamp(.6rem, 1.2vw, .85rem);
+  }
+  .badge.live { background: #c31f6b; color: #fff; font-weight: 700; }
+  .badge.web { background: #1a6e4a; color: #fff; font-weight: 600; }
+  .badge.torr { background: #6e4a1a; color: #fff; font-weight: 600; }
+  .badge.user { background: #8a2be2; color: #fff; font-weight: 600; }
+  .star { font-size: clamp(1.1rem, 2vw, 1.6rem); color: var(--gold); cursor: pointer; }
+  .tname { font-size: clamp(.95rem, 1.8vw, 1.35rem); font-weight: 700; line-height: 1.25; }
+  .tmeta { color: var(--muted); font-size: clamp(.7rem, 1.3vw, .95rem); }
+  .tile img.logo { max-width: 60%; height: auto; margin: auto; }
+  .tile.fav { border-color: var(--gold); }
+
+  button, .sbtn {
+    background: linear-gradient(160deg, var(--card), var(--bg2));
+    color: var(--cream); border: 2px solid #5d2470;
+    border-radius: 12px; padding: 10px 18px; font-size: clamp(.85rem, 1.6vw, 1.1rem);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+  }
+  button:hover, .sbtn:hover { border-color: var(--magenta); }
+  button.green { border-color: #2a6e4a; }
+  button.gold { border-color: var(--gold); }
+
+  .srch-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .torr-input {
+    background: var(--bg2); color: var(--cream); border: 2px solid #5d2470;
+    border-radius: 12px; padding: 10px 14px; font-size: clamp(.85rem, 1.5vw, 1.05rem);
+    width: 100%; max-width: 560px; flex: 1;
+  }
+  .torr-input:focus { outline: 3px solid var(--magenta); border-color: var(--magenta); }
+  .pill-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .pill {
+    padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    background: var(--card); border: 2px solid #5d2470; font-size: clamp(.8rem, 1.4vw, 1rem);
+  }
+  .pill.active { background: var(--magenta); border-color: var(--magenta); font-weight: 700; }
+
+  .reslist { display: flex; flex-direction: column; gap: 10px; max-width: 980px; }
+  .resrow {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--card); border: 2px solid #5d2470; border-radius: 12px;
+    padding: 10px 16px; cursor: pointer; text-align: left; width: 100%; color: var(--cream);
+    font-family: inherit; font-size: clamp(.85rem, 1.4vw, 1.05rem);
+  }
+  .resrow:hover { border-color: var(--magenta); }
+  .resrow .rmain { flex: 1; min-width: 0; }
+  .resrow .rtitle { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .resrow .rmeta { color: var(--muted); font-size: clamp(.7rem, 1.2vw, .9rem); margin-top: 4px; }
+  .resrow .rseed { color: var(--green); font-weight: 700; white-space: nowrap; }
+  .resrow .rsize { color: var(--gold); white-space: nowrap; }
+  .resrow img.rthumb { width: clamp(70px, 14vw, 150px); aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+  .pstatus { color: var(--gold); font-size: clamp(.75rem, 1.3vw, 1rem); }
+  .frame-note { color: var(--muted); font-size: clamp(.7rem, 1.3vw, .95rem); }
+  .wlist { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 16px); max-width: 980px; }
+  .sitebtn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    text-align: left; width: 100%; font-family: inherit;
+  }
+  .sitebtn .surl { color: var(--muted); font-size: clamp(.7rem, 1.3vw, .9rem); }
+  .sitebtn .slabel { color: var(--cream); font-size: clamp(.9rem, 1.6vw, 1.1rem); }
+  .sitebtn .srctype { color: var(--green); font-size: clamp(.7rem, 1.3vw, .9rem); }
+
+  /* ---- Мой плеер: контрольная панель сама сворачивается ---- */
+  .player-wrap { display: flex; flex-direction: column; gap: 10px; max-width: 1200px; margin: 0 auto; }
+  .player-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .ptitle { font-size: clamp(1rem, 2vw, 1.5rem); font-weight: 700; }
+  .vshell {
+    position: relative; width: 100%; aspect-ratio: 16/9; background: #000;
+    border-radius: 14px; border: 2px solid #5d2470; overflow: hidden;
+  }
+  .vshell video { width: 100%; height: 100%; display: block; background: #000; }
+  .vshell.idle .vctrls { opacity: 0; pointer-events: none; }
+  .vctrls {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(transparent, rgba(22,6,24,.92) 42%);
+    padding: 30px 14px 10px; display: flex; flex-direction: column; gap: 6px;
+    transition: opacity .35s;
+  }
+  .vbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .seekrow { display: flex; align-items: center; gap: 10px; }
+  .seekb {
+    -webkit-appearance: none; appearance: none; flex: 1; height: 10px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--magenta) var(--pos, 0%), #4a2456 var(--pos, 0%));
+    cursor: pointer; border: none; outline-offset: 3px;
+  }
+  .seekb::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--gold); border: 3px solid var(--bg); cursor: pointer;
+  }
+  .seekb::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--gold);
+    border: 3px solid var(--bg); cursor: pointer;
+  }
+  .vtime { color: var(--cream); font-variant-numeric: tabular-nums; font-size: clamp(.75rem, 1.3vw, 1rem); min-width: 96px; text-align: center; }
+  .iconb {
+    background: rgba(87,29,104,.85); border: 2px solid #7a2f92; color: var(--cream);
+    border-radius: 10px; min-width: 46px; padding: 8px 12px; cursor: pointer;
+    font-size: clamp(.95rem, 1.6vw, 1.2rem); line-height: 1;
+  }
+  .iconb:hover { border-color: var(--magenta); }
+  .volrow { display: flex; align-items: center; gap: 8px; }
+  .volumeb {
+    -webkit-appearance: none; appearance: none; width: 110px; height: 8px; border-radius: 5px;
+    background: linear-gradient(90deg, var(--green) var(--vpos, 100%), #4a2456 var(--vpos, 100%));
+    cursor: pointer; border: none;
+  }
+  .volumeb::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--green); cursor: pointer;
+  }
+  .volumeb::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--green); cursor: pointer; border: none; }
+  .vspd { font-size: clamp(.7rem, 1.2vw, .9rem); color: var(--gold); }
+  .skip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .skipb { font-size: clamp(.7rem, 1.2vw, .9rem); padding: 6px 12px; }
+
+  .frame-holder { display: flex; flex-direction: column; gap: 10px; }
+  .frame-holder iframe {
+    width: 100%; height: min(72vh, 720px); border: 2px solid #5d2470; border-radius: 14px;
+    background: #fff; max-width: 100%;
+  }
+  .torr-files { display: flex; flex-direction: column; gap: 10px; max-width: 980px; }
+  .torrfile {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--card); border: 2px solid #5d2470; border-radius: 12px;
+    padding: 10px 16px; cursor: pointer; text-align: left; width: 100%; color: var(--cream); font-family: inherit;
+  }
+  .torrfile:hover { border-color: var(--magenta); }
+  .torrfile .fname { font-weight: 600; overflow-wrap: anywhere; }
+  .torrfile .fsize { color: var(--muted); font-size: clamp(.7rem, 1.3vw, .9rem); white-space: nowrap; }
+  .addshow-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .frame-holder iframe { height: 60vh; }
+    .hint { display: none; }
+    .srch-row .torr-input { max-width: 100%; }
+    .volumeb { width: 90px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+<header class="app">
+  <div class="brand">
+    <img src="assets/logo_1024.png" alt="Логотип">
+    <div>
+      <h1>Видеопросмотр Шоу Екатерины Леопольдовны</h1>
+      <div class="sub">домашний плеер · <b>онлайн-шоу</b> · <b>поиск торрентов</b> · IPTV · сайты</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <label class="autoplay"><input type="checkbox" id="autoplay-chk"> Автозапуск канала</label>
+</header>
+<div class="hint">Пульт: стрелки — перемещение, OK/Enter — открыть, Backspace/Back — назад, ★ — избранное. Панель плеера сворачивается сама через 4 сек бездействия.</div>
+<main id="content"></main>
+</div>
+<script>
+// «Видеопросмотр Шоу Екатерины Леопольдовны» — домашний ТВ-плеер.
+// Онлайн-шоу: Rutube API (поиск + прямые HLS, без рекламы — advert пусто в play/options).
+// Торренты: rutor.is через прокси LeoSearch (:8787) + стриминг через TorrServer (:8090).
+
+const TV24 = 'https://tv24ru.ru';
+const TORRSERVER = '/torr';
+const LEOSEARCH = ''; // прокси поиска (scripts/search.js)
+
+const CHANNELS = [
+  { id: 'sts',   name: 'СТС',   url: 'http://31.148.5.241/kanal_13/index.m3u8', logo: 'https://i.imgur.com/ilUzAeb.png' },
+  { id: 'tnt',   name: 'ТНТ',   url: 'http://31.148.5.241/kanal_19/index.m3u8', logo: 'https://i.imgur.com/T4A6rEI.png' },
+  { id: 'tnt4',  name: 'ТНТ4',  url: 'http://176.118.197.101/TNT4/index.m3u8', logo: 'https://i.imgur.com/gBokU5i.png' },
+  { id: 'stskids', name: 'СТС Kids', url: 'http://31.148.48.15/STS_Kids_HD/index.m3u8', logo: 'https://i.imgur.com/o9kLpAL.png' },
+  { id: 'tnt_hd', name: 'ТНТ HD', url: 'http://45.153.24.78/TNT/index.m3u8', logo: 'https://i.imgur.com/T4A6rEI.png' },
+];
+const CHANNELS_BY_ID = {};
+CHANNELS.forEach(c => CHANNELS_BY_ID[c.id] = c);
+
+const TV24_SHOWS = [
+  { id: 't24_djungli',  name: 'Звёзды в джунглях',    ch: 'Пятница!',  url: TV24 + '/zvezdy-v-dzhunglyah-vse-vypuski-podryad/' },
+  { id: 't24_bitva',    name: 'Битва экстрасенсов',   ch: 'ТНТ',       url: TV24 + '/bitva-ekstrasensov-vse-vypuski-podryad/' },
+  { id: 't24_maska',    name: 'Маска',                ch: 'Пятница!',  url: TV24 + '/shou-maska-1-7-sezon-vse-vypuski-podryad/' },
+  { id: 't24_golos',    name: 'Голос',                ch: 'Первый',    url: TV24 + '/shou-golos-vse-vypuski-podryad/' },
+  { id: 't24_titany',   name: 'Титаны',               ch: 'Пятница!',  url: TV24 + '/shou-titany-vse-vypuski-podryad/' },
+  { id: 't24_avatar',  name: 'Аватар',               ch: 'Пятница!',  url: TV24 + '/shou-avatar-vse-vypuski-podryad/' },
+  { id: 't24_zvyozdy',  name: 'Звёзды',               ch: 'Первый',    url: TV24 + '/shou-zvyozdy-vse-vypuski-podryad/' },
+  { id: 't24_kvn',      name: 'КВН',                  ch: 'Первый',    url: TV24 + '/kvn-vse-vypuski-podryad/' },
+  { id: 't24_pelmeni',  name: 'Уральские пельмени',   ch: 'СТС',       url: TV24 + '/uralskie-pelmeni-vse-vypuski-podryad/' },
+  { id: 't24_revansh',  name: 'Экстрасенсы. Реванш',  ch: 'ТНТ',       url: TV24 + '/ekstrasensy-revansh-vse-vypuski-podryad/' },
+  { id: 't24_golosdeti', name: 'Голос. Дети',         ch: 'Первый',    url: TV24 + '/golos-deti-vse-vypuski-podryad/' },
+  { id: 't24_standup',  name: 'Стенд-ап',             ch: 'ТНТ4',      url: TV24 + '/shou-stand-up-vse-vypuski-podryad/' },
+];
+
+const SHOWS = [
+  { id: 'afrika', name: 'Звёзды в Африке', ch: 'Пятница!', prio: true, sites: [
+    { label: 'Rutube — все сезоны', url: 'https://rutube.ru/metainfo/tv/42515', type: 'free' },
+    { label: 'friday.ru — архив шоу', url: 'https://friday.ru', type: 'free' },
+    { label: 'Rutube — 1 сезон, 1 выпуск', url: 'https://rutube.ru/video/4e7d810b48e9866b9f6c6f95275d3f9c/', type: 'embed' },
+    { label: 'Rutube — 2 сезон, все серии', url: 'https://rutube.ru/metainfo/tv/42515/page-2/', type: 'free' },
+  ]},
+  { id: 'bitva', name: 'Битва экстрасенсов', ch: 'ТНТ', prio: true, sites: [
+    { label: 'ТНТ — официальный сайт (25-й сезон)', url: 'https://tnt-online.ru/projects/bitvaextrasensov', type: 'free' },
+    { label: 'Rutube — все выпуски', url: 'https://rutube.ru/metainfo/tv/36', type: 'free' },
+    { label: 'tv24ru.ru — 1-25 сезон, все выпуски подряд', url: TV24 + '/bitva-ekstrasensov-vse-vypuski-podryad/', type: 'free' },
+  ]},
+  { id: 'djungli', name: 'Звёзды в джунглях', ch: 'Пятница!', prio: false, sites: [
+    { label: 'Rutube — все сезоны', url: 'https://rutube.ru/metainfo/tv/42515', type: 'free' },
+    { label: 'tv24ru.ru — 1-3 сезон, все выпуски', url: TV24 + '/zvezdy-v-dzhunglyah-vse-vypuski-podryad/', type: 'free' },
+  ]},
+  { id: 'maska', name: 'Маска', ch: 'Пятница!', prio: false, sites: [
+    { label: 'Rutube — 7 сезон, 1 выпуск', url: 'https://rutube.ru/video/c89607e26291a8ca1abd5302a8a1555d/', type: 'embed' },
+    { label: 'tv24ru.ru — 1-7 сезон, все выпуски', url: TV24 + '/shou-maska-1-7-sezon-vse-vypuski-podryad/', type: 'free' },
+  ]},
+  { id: 'titany', name: 'Титаны', ch: 'Пятница!', prio: false, sites: [
+    { label: 'Rutube — 5 сезон, 13 выпуск', url: 'https://rutube.ru/video/39575bbd11d1c048d1ddc1ee31a7cde6/', type: 'embed' },
+    { label: 'tv24ru.ru — все выпуски', url: TV24 + '/shou-titany-vse-vypuski-podryad/', type: 'free' },
+  ]},
+  { id: 'avatar', name: 'Аватар', ch: 'Пятница!', prio: false, sites: [
+    { label: 'Rutube — выпуски', url: 'https://rutube.ru/video/c7073e1679424e3666184d63291bd102/', type: 'embed' },
+    { label: 'tv24ru.ru — все выпуски', url: TV24 + '/shou-avatar-vse-vypuski-podryad/', type: 'free' },
+  ]},
+  { id: 'golos', name: 'Голос', ch: 'Первый', prio: false, sites: [
+    { label: 'Rutube — 14 сезон, слепые прослушивания', url: 'https://rutube.ru/video/f0069c5e7cb93d1f26da7098de7f01d0/', type: 'embed' },
+    { label: 'tv24ru.ru — 1-14 сезон, все выпуски', url: TV24 + '/shou-golos-vse-vypuski-podryad/', type: 'free' },
+  ]},
+  { id: 'revansh', name: 'Экстрасенсы. Реванш', ch: 'ТНТ', prio: false, sites: [
+    { label: 'Rutube — 3 сезон, 13 выпуск', url: 'https://rutube.ru/video/eee5c26f493d0b0aa4b0be8f86ed9575/', type: 'embed' },
+    { label: 'tv24ru.ru — все выпуски', url: TV24 + '/ekstrasensy-revansh-vse-vypuski-podryad/', type: 'free' },
+  ]},
+  { id: 'rassled', name: 'Экстрасенсы ведут расследование', ch: 'ТНТ', prio: false, sites: [
+    { label: 'ivi — все сезоны', url: 'https://www.ivi.tv/watch/ekstrasensyi-vedut-rassledovanie', type: 'free' },
+    { label: 'Rutube — все серии подряд', url: 'https://rutube.ru/tags/video/1331774', type: 'free' },
+    { label: 'PREMIER — 6 сезон', url: 'https://premier.one/show/ekstrasensy-vedut-rassledovanie/season/6', type: 'free' },
+  ]},
+  { id: 'stavka', name: 'Ставка на любовь', ch: 'Пятница!', prio: false, sites: [
+    { label: 'stavka.friday.ru — официальный', url: 'https://stavka.friday.ru', type: 'free' },
+    { label: 'Rutube — 1 сезон', url: 'https://rutube.ru/metainfo/tv/1171741/season1', type: 'free' },
+    { label: 'Кинопоиск — 1-2 сезоны', url: 'https://www.kinopoisk.ru/series/11658997', type: 'free' },
+  ]},
+  { id: 'hellkitchen', name: 'Адская кухня', ch: 'Fox', prio: false, sites: [
+    { label: 'ivi — Адская кухня (Гордон Рамзи)', url: 'https://www.ivi.ru/tvshows/adskaya-kukhnya', type: 'free' },
+    { label: 'Адский шеф — аналог на Пятнице!', url: 'https://chef.friday.ru', type: 'free' },
+  ]},
+];
+
+// Пользовательские шоу (кнопка «+ Добавить шоу»), живут в localStorage
+let USER_SHOWS = [];
+try { USER_SHOWS = JSON.parse(localStorage.getItem('ek2_user_shows') || '[]'); } catch (e) { USER_SHOWS = []; }
+function saveUserShows() { localStorage.setItem('ek2_user_shows', JSON.stringify(USER_SHOWS)); }
+
+// ---- state ----
+let focusIdx = 0;
+let currentList = [];
+let hls = null;
+let currentView = 'home';
+let idleTimer = null;
+let favorites = JSON.parse(localStorage.getItem('leotv_fav') || '[]');
+let autoPlay = localStorage.getItem('leotv_autoplay') === '1';
+let volume = parseFloat(localStorage.getItem('ek2_vol') || '1');
+let muted = localStorage.getItem('ek2_muted') === '1';
+let playbackRate = 1;
+
+function el(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+
+// ================= ГЛАВНАЯ =================
+function buildHome() {
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+  currentList = [];
+
+  // 0. Поиск: одна строка — торренты + онлайн-шоу
+  const ssec = el('div', 'section');
+  ssec.appendChild(el('h2', null, '🔎 Поиск — торренты и онлайн-шоу'));
+  const srow = el('div', 'srch-row');
+  const inp = el('input', 'torr-input');
+  inp.id = 'global-search';
+  inp.placeholder = 'Название шоу или фильма…';
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(inp.value); });
+  const sbtn = el('button', 'gold', '🔍 Найти');
+  sbtn.onclick = () => doSearch(inp.value);
+  srow.appendChild(inp); srow.appendChild(sbtn);
+  ssec.appendChild(srow);
+  currentList.push(inp, sbtn);
+  content.appendChild(ssec);
+
+  // 1. Быстрая кнопка tv24ru.ru
+  const tv24sec = el('div', 'section');
+  tv24sec.appendChild(el('h2', null, '📺 Записи передач — tv24ru.ru'));
+  const tv24row = el('div', 'srch-row');
+  const tv24btn = el('button', null, '🎬 Открыть tv24ru.ru — все шоу и передачи');
+  tv24btn.onclick = () => openTv24();
+  tv24row.appendChild(tv24btn);
+  currentList.push(tv24btn);
+  tv24sec.appendChild(tv24row);
+  const tv24grid = el('div', 'grid');
+  tv24grid.style.marginTop = '12px';
+  TV24_SHOWS.forEach(s => tv24grid.appendChild(makeWebShowTile(s)));
+  tv24sec.appendChild(tv24grid);
+  content.appendChild(tv24sec);
+
+  // 2. Приоритетные шоу
+  const pr = el('div', 'section');
+  pr.appendChild(el('h2', null, '⭐ В приоритете'));
+  const grid = el('div', 'grid');
+  SHOWS.filter(s => s.prio).forEach(s => grid.appendChild(makeShowTile(s)));
+  pr.appendChild(grid);
+  content.appendChild(pr);
+
+  // 3. Похожие шоу
+  const all = el('div', 'section');
+  all.appendChild(el('h2', null, 'Похожие шоу — смотреть бесплатно'));
+  const grid2 = el('div', 'grid');
+  SHOWS.filter(s => !s.prio).forEach(s => grid2.appendChild(makeShowTile(s)));
+  all.appendChild(grid2);
+  content.appendChild(all);
+
+  // 4. Мои шоу (пользовательские) + кнопка добавить
+  const usec = el('div', 'section');
+  usec.appendChild(el('h2', null, '🐾 Мои шоу'));
+  const urow = el('div', 'addshow-row');
+  const addBtn = el('button', 'gold', '➕ Добавить шоу');
+  addBtn.onclick = openAddShow;
+  urow.appendChild(addBtn);
+  currentList.push(addBtn);
+  if (USER_SHOWS.length) {
+    const srchAll = el('button', null, '🔍 Найти мои шоу на торрентах');
+    srchAll.onclick = () => doSearch(USER_SHOWS.map(u => u.name).join(', '));
+    urow.appendChild(srchAll);
+    currentList.push(srchAll);
+  }
+  usec.appendChild(urow);
+  if (USER_SHOWS.length) {
+    const ugrid = el('div', 'grid');
+    ugrid.style.marginTop = '12px';
+    USER_SHOWS.forEach(u => ugrid.appendChild(makeUserShowTile(u)));
+    usec.appendChild(ugrid);
+  } else {
+    const note = el('div', 'frame-note', 'Свои шоу не добавлены — нажмите «➕ Добавить шоу»: название появится здесь, а по кнопке на плитке — поиск по трекерам и Rutube.');
+    note.style.marginTop = '10px';
+    usec.appendChild(note);
+  }
+  content.appendChild(usec);
+
+  // 5. Торренты
+  const tsec = el('div', 'section');
+  tsec.appendChild(el('h2', null, '🧲 Торренты — поиск по трекерам и стриминг'));
+  const trow = el('div', 'srch-row');
+  const torrBtn = el('button', 'green', '🧲 Открыть поиск торрентов');
+  torrBtn.onclick = () => openTorrBrowser('');
+  trow.appendChild(torrBtn);
+  currentList.push(torrBtn);
+  tsec.appendChild(trow);
+  content.appendChild(tsec);
+
+  // 6. IPTV
+  const ch = el('div', 'section');
+  ch.appendChild(el('h2', null, 'Прямой эфир (IPTV)'));
+  const grid3 = el('div', 'grid');
+  CHANNELS.forEach(c => grid3.appendChild(makeChannelTile(c)));
+  ch.appendChild(grid3);
+  content.appendChild(ch);
+}
+
+function makeShowTile(s) {
+  const t = el('div', 'tile show' + (favorites.includes(s.id) ? ' fav' : ''));
+  t.dataset.id = s.id;
+  t.innerHTML = `<div class="tile-top"><span class="badge">${s.ch}</span><span class="star" data-star="${s.id}">${favorites.includes(s.id) ? '★' : '☆'}</span></div>
+    <div class="tname">${s.name}</div>
+    <div class="tmeta">${s.sites.length} источника · OK — открыть</div>`;
+  t.tabIndex = 0;
+  currentList.push(t);
+  return t;
+}
+function makeUserShowTile(u) {
+  const t = el('div', 'tile usershow');
+  t.dataset.userid = u.id;
+  t.innerHTML = `<div class="tile-top"><span class="badge user">моё</span>
+    <span class="star" data-star="${u.id}">${favorites.includes(u.id) ? '★' : '☆'}</span></div>
+    <div class="tname">${u.name}</div>
+    <div class="tmeta">${u.note ? u.note + ' · ' : ''}поиск торрентов и Rutube</div>`;
+  t.tabIndex = 0;
+  currentList.push(t);
+  return t;
+}
+function makeWebShowTile(s) {
+  const t = el('div', 'tile webshow');
+  t.dataset.url = s.url;
+  t.innerHTML = `<div class="tile-top"><span class="badge web">tv24ru</span></div>
+    <div class="tname">${s.name}</div>
+    <div class="tmeta">${s.ch} · все выпуски подряд</div>`;
+  t.tabIndex = 0;
+  currentList.push(t);
+  return t;
+}
+function makeChannelTile(c) {
+  const t = el('div', 'tile channel');
+  t.dataset.id = c.id;
+  t.innerHTML = `<div class="tile-top"><span class="badge live">LIVE</span><span class="star" data-star="${c.id}">${favorites.includes(c.id) ? '★' : '☆'}</span></div>
+    <div class="tname">${c.name}</div>
+    <img class="logo" src="${c.logo}" alt="${c.name}" loading="lazy" onerror="this.remove()">`;
+  t.tabIndex = 0;
+  currentList.push(t);
+  return t;
+}
+
+function activateTile(tile) {
+  const id = tile.dataset.id;
+  const url = tile.dataset.url;
+  if (tile.dataset.userid) { openSearchForShow(tile.dataset.userid); return; }
+  if (url) { openFrame(url, 'Записи передач — tv24ru.ru'); return; }
+  if (CHANNELS_BY_ID[id]) openIptvPlayer(CHANNELS_BY_ID[id]);
+  else openWebList(SHOWS.find(x => x.id === id));
+}
+
+// ================= ПОИСК: торренты + онлайн =================
+function doSearch(query) {
+  query = (query || '').trim();
+  if (!query) return;
+  openSearchResults(query);
+}
+
+async function openSearchResults(query) {
+  currentView = 'search';
+  webCtx = { query };
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="web-wrap">
+    <div class="web-head">
+      <button id="sback">← Назад</button>
+      <div class="wtitle">Поиск: «${query}»</div>
+    </div>
+    <div class="pill-tabs" id="stabs">
+      <button class="pill active" data-tab="online">▶ Онлайн (Rutube)</button>
+      <button class="pill" data-tab="torrents">🧲 Торренты (трекеры)</button>
+    </div>
+    <div class="frame-note" id="snote">Ищу одновременно в Rutube и на трекерах…</div>
+    <div id="online-box" class="reslist"></div>
+    <div id="torrent-box" class="reslist" style="display:none"></div>
+  </div>`;
+  document.getElementById('sback').onclick = goHome;
+  currentList = [document.getElementById('sback'),
+    ...content.querySelectorAll('.pill')];
+  document.getElementById('sback').focus();
+  content.querySelectorAll('.pill').forEach(p => {
+    p.onclick = () => {
+      content.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      const tb = p.dataset.tab === 'torrents';
+      document.getElementById('online-box').style.display = tb ? 'none' : 'flex';
+      document.getElementById('torrent-box').style.display = tb ? 'flex' : 'none';
+    };
+  });
+  loadOnlineResults(query, document.getElementById('online-box'));
+  loadTorrentResults(query, document.getElementById('torrent-box'));
+}
+
+async function loadOnlineResults(query, box) {
+  const note = document.getElementById('snote');
+  try {
+    const r = await fetch(LEOSEARCH + '/api/rutube/search?q=' + encodeURIComponent(query));
+    const d = await r.json();
+    box.innerHTML = '';
+    (d.results || []).slice(0, 25).forEach(v => {
+      const b = el('button', 'resrow');
+      b.innerHTML = `
+        ${v.thumb ? `<img class="rthumb" src="${v.thumb}" loading="lazy" onerror="this.remove()">` : ''}
+        <span class="rmain"><span class="rtitle">${v.title}</span>
+          <span class="rmeta" style="display:block">${v.author || ''} · ${v.duration}${v.is_live ? ' · LIVE' : ''} · без рекламы</span></span>
+        <span class="rseed">▶ Смотреть</span>`;
+      b.onclick = () => playRutubeDirect(v.id, v.title);
+      currentList.push(b);
+      box.appendChild(b);
+    });
+    if (!(d.results || []).length) box.innerHTML = '<div class="frame-note">Онлайн-выпусков не нашлось. Попробуйте вкладку «Торренты».</div>';
+  } catch (e) {
+    box.innerHTML = '<div class="frame-note">Rutube недоступен (' + e.message + '). Нужен прокси LeoSearch: node scripts/search.js</div>';
+  }
+}
+
+async function loadTorrentResults(query, box) {
+  const note = document.getElementById('snote');
+  try {
+    const r = await fetch(LEOSEARCH + '/api/torrents?q=' + encodeURIComponent(query));
+    const d = await r.json();
+    box.innerHTML = '';
+    (d.results || []).slice(0, 30).forEach(t => {
+      const b = el('button', 'resrow');
+      b.innerHTML = `
+        <span class="rmain"><span class="rtitle">${t.title}</span>
+          <span class="rmeta" style="display:block">rutor.is · сидов: <b class="rseed">${t.seeds}</b> · пиров: ${t.leech}</span></span>
+        <span class="rsize">${t.size}</span>`;
+      b.onclick = () => addMagnetAndOpen(t.magnet, t.title);
+      currentList.push(b);
+      box.appendChild(b);
+    });
+    if (d.note) note.textContent = d.note;
+    if (!(d.results || []).length) {
+      box.innerHTML = '<div class="frame-note">На rutor.is ничего не нашлось. Точную фразу трекер ищет по всем словам — попробуйте короче.</div>';
+    } else {
+      note.textContent = 'Найдено: ' + (d.results || []).length + ' раздач (rutor.is). Клик — смотреть через TorrServer.';
+    }
+  } catch (e) {
+    box.innerHTML = '<div class="frame-note">Поиск торрентов недоступен (' + e.message + '). Нужен прокси LeoSearch: node scripts/search.js</div>';
+  }
+}
+
+// ---- показать источники для пользовательского шоу ----
+function openSearchForShow(userShowId) {
+  const u = USER_SHOWS.find(x => x.id === userShowId);
+  if (!u) return;
+  openSearchResults(u.name);
+}
+
+// ================= ДОБАВИТЬ ШОУ =================
+function openAddShow() {
+  currentView = 'addshow';
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="web-wrap">
+    <div class="web-head"><button id="aback">← Назад</button><div class="wtitle">Добавить своё шоу</div></div>
+    <div class="addshow-row" style="margin:10px 0">
+      <input class="torr-input" id="as-name" placeholder="Название шоу (например: Последний герой)" style="max-width:560px">
+    </div>
+    <div class="addshow-row" style="margin:6px 0">
+      <input class="torr-input" id="as-note" placeholder="Заметка (необязательно): канал, сезон…" style="max-width:560px">
+    </div>
+    <div class="addshow-row" style="margin:10px 0">
+      <button class="gold" id="as-save">💾 Сохранить шоу</button>
+    </div>
+    <div class="frame-note">Шоу появится в разделе «🐾 Мои шоу» на главной. Открытие плитки — сразу поиск: онлайн (Rutube) + торренты.</div>
+    <div id="as-list" class="reslist" style="margin-top:14px"></div>
+  </div>`;
+  const back = document.getElementById('aback');
+  back.onclick = goHome;
+  currentList = [back, document.getElementById('as-name'), document.getElementById('as-note'),
+    document.getElementById('as-save')];
+  back.focus();
+  renderUserShowAdmin();
+  document.getElementById('as-save').onclick = () => {
+    const name = (document.getElementById('as-name').value || '').trim();
+    const note = (document.getElementById('as-note').value || '').trim();
+    if (!name) { alert('Введите название шоу'); return; }
+    USER_SHOWS.push({ id: 'us_' + Date.now(), name, note });
+    saveUserShows();
+    document.getElementById('as-name').value = '';
+    document.getElementById('as-note').value = '';
+    renderUserShowAdmin();
+  };
+  function renderUserShowAdmin() {
+    const list = document.getElementById('as-list');
+    if (!list) return;
+    list.innerHTML = '';
+    USER_SHOWS.forEach(u => {
+      const row = el('div', 'resrow');
+      row.style.cursor = 'default';
+      row.innerHTML = `<span class="rmain"><span class="rtitle">${u.name}</span>
+        <span class="rmeta" style="display:block">${u.note || ''}</span></span>`;
+      const del = el('button', null, '✕ Удалить');
+      del.onclick = e => {
+        e.stopPropagation();
+        USER_SHOWS = USER_SHOWS.filter(x => x.id !== u.id);
+        saveUserShows();
+        renderUserShowAdmin();
+      };
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+    if (!USER_SHOWS.length) list.innerHTML = '<div class="frame-note">Пока ничего не добавлено.</div>';
+  }
+}
+
+// ================= Rutube: прямой HLS в моём плеере =================
+async function playRutubeDirect(vid, title) {
+  currentView = 'player';
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="player-wrap">
+    <div class="player-head"><button id="pback">← Назад</button>
+    <div class="ptitle">${title || 'Rutube'}</div><div class="pstatus" id="pstatus">Получаю ссылку на поток…</div></div>
+    <div class="vshell" id="vshell">
+      <video id="video"></video>
+      <div class="vctrls" id="vctrls">
+        <div class="seekrow">
+          <button class="iconb" id="btn-play">▶</button>
+          <button class="iconb" id="btn-back10">⏪ 10с</button>
+          <button class="iconb" id="btn-fwd10">⏩ 10с</button>
+          <input class="seekb" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Перемотка">
+          <div class="vtime" id="vtime">--:-- / --:--</div>
+        </div>
+        <div class="vbar">
+          <div class="volrow">
+            <button class="iconb" id="btn-mute" title="Звук вкл/выкл">🔊</button>
+            <input class="volumeb" id="volume" type="range" min="0" max="100" value="${Math.round(volume * 100)}" aria-label="Громкость">
+            <span class="vspd" id="vspd">${playbackRate}×</span>
+          </div>
+          <div class="spacer"></div>
+          <button class="iconb" id="btn-slower">−×0.25</button>
+          <button class="iconb" id="btn-faster">+×0.25</button>
+          <button class="iconb" id="btn-full" title="Во весь экран">⛶</button>
+        </div>
+      </div>
+    </div>
+    <div class="skip-row">
+      <button class="skipb" id="sk1">перемотка +5 мин</button>
+      <button class="skipb" id="sk2">+10 мин</button>
+      <button class="skipb" id="sk3">+30 мин</button>
+      <button class="skipb" id="sk4">на начало</button>
+    </div>
+    <div class="frame-note">Онлайн-выпуск Rutube в собственном плеере: перемотка, пауза, скорость, звук. Рекламы нет — поток прямой (advert пусто).</div>
+  </div>`;
+  document.getElementById('pback').onclick = goHome;
+  currentList = [document.getElementById('pback'), ...content.querySelectorAll('#vctrls button, .seekb, .volumeb, .skipb')];
+  document.getElementById('pback').focus();
+  try {
+    const r = await fetch(LEOSEARCH + '/api/rutube/stream?vid=' + vid);
+    const d = await r.json();
+    if (!d.stream) throw new Error(d.error || 'нет потока');
+    document.getElementById('pstatus').textContent = 'поток готов';
+    attachPlayer(document.getElementById('video'), d.stream, { live: false });
+  } catch (e) {
+    document.getElementById('pstatus').textContent = 'Ошибка: ' + e.message + ' (прокси LeoSearch запущен?)';
+  }
+}
+
+// ================= МОЙ ПЛЕЕР (общий для IPTV / торрентов / Rutube) =================
+function attachPlayer(video, src, opts = {}) {
+  destroyPlayer();
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ liveDurationInfinity: !!opts.live, maxBufferLength: opts.live ? 4 : 30 });
+    hls.attachMedia(video);
+    hls.on(Hls.Events.ERROR, (ev, data) => {
+      if (data.fatal) setPStatus('Ошибка потока. ' + (data.details || ''));
+    });
+    hls.loadSource(src);
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = src;
+  } else {
+    video.src = src; // MP4 (TorrServer) и так играет напрямую
+  }
+  bindMyControls(video);
+  video.volume = volume;
+  video.muted = muted;
+  video.play().catch(() => {}); // старт, панель управления сворачивается сама
+}
+
+function setPStatus(t) { const s = document.getElementById('pstatus'); if (s) s.textContent = t; }
+
+function fmtT(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function bindMyControls(video) {
+  const seek = document.getElementById('seek');
+  const vol = document.getElementById('volume');
+  const playBtn = document.getElementById('btn-play');
+  const muteBtn = document.getElementById('btn-mute');
+  const timeEl = document.getElementById('vtime');
+  const vspd = document.getElementById('vspd');
+  if (!seek) return;
+
+  const updSeekUI = () => {
+    const dur = video.duration || 0;
+    if (dur && isFinite(dur)) {
+      const p = (video.currentTime / dur) * 100;
+      seek.value = Math.round(p * 10);
+      seek.style.setProperty('--pos', p + '%');
+      timeEl.textContent = fmtT(video.currentTime) + ' / ' + fmtT(dur);
+    } else {
+      timeEl.textContent = fmtT(video.currentTime) + ' · прямой эфир';
+    }
+  };
+  video.addEventListener('timeupdate', updSeekUI);
+  video.addEventListener('loadedmetadata', updSeekUI);
+  video.addEventListener('play', () => { playBtn.textContent = '⏸'; wakeCtrls(); });
+  video.addEventListener('pause', () => { playBtn.textContent = '▶'; wakeCtrls(); });
+  video.addEventListener('ended', () => setPStatus('выпуск закончился'));
+
+  playBtn.onclick = () => video.paused ? video.play() : video.pause();
+  video.onclick = () => video.paused ? video.play() : video.pause();
+  document.getElementById('btn-back10').onclick = () => { video.currentTime = Math.max(0, video.currentTime - 10); wakeCtrls(); };
+  document.getElementById('btn-fwd10').onclick = () => { video.currentTime = Math.min((video.duration || 1e9), video.currentTime + 10); wakeCtrls(); };
+  seek.addEventListener('input', () => {
+    const dur = video.duration;
+    if (dur && isFinite(dur)) {
+      const p = seek.value / 10;
+      seek.style.setProperty('--pos', p + '%');
+      video.currentTime = dur * p / 100;
+    }
+    wakeCtrls();
+  });
+
+  // ---- настройки звука ----
+  const updVol = () => {
+    vol.value = Math.round(video.volume * 100);
+    vol.style.setProperty('--vpos', vol.value + '%');
+    muteBtn.textContent = video.muted || video.volume === 0 ? '🔇' : (video.volume < .5 ? '🔉' : '🔊');
+    localStorage.setItem('ek2_vol', String(video.volume));
+    localStorage.setItem('ek2_muted', video.muted ? '1' : '0');
+  };
+  video.volume = volume; video.muted = muted;
+  vol.addEventListener('input', () => {
+    video.volume = vol.value / 100;
+    if (video.volume > 0) video.muted = false;
+    volume = video.volume; muted = video.muted;
+    updVol();
+  });
+  muteBtn.onclick = () => { video.muted = !video.muted; muted = video.muted; updVol(); };
+  updVol();
+
+  // ---- скорость ----
+  const updSpd = () => { if (vspd) vspd.textContent = video.playbackRate.toFixed(2).replace(/0$/, '').replace(/\.$/, '') + '×'; };
+  document.getElementById('btn-slower').onclick = () => {
+    playbackRate = Math.max(0.25, playbackRate - 0.25);
+    video.playbackRate = playbackRate; updSpd(); wakeCtrls();
+  };
+  document.getElementById('btn-faster').onclick = () => {
+    playbackRate = Math.min(4, playbackRate + 0.25);
+    video.playbackRate = playbackRate; updSpd(); wakeCtrls();
+  };
+  updSpd();
+
+  // ---- большой скачок ----
+  document.getElementById('sk1').onclick = () => { video.currentTime += 300; wakeCtrls(); };
+  document.getElementById('sk2').onclick = () => { video.currentTime += 600; wakeCtrls(); };
+  document.getElementById('sk3').onclick = () => { video.currentTime += 1800; wakeCtrls(); };
+  document.getElementById('sk4').onclick = () => { video.currentTime = 0; wakeCtrls(); };
+
+  // ---- полный экран ----
+  const fsBtn = document.getElementById('btn-full');
+  if (fsBtn) fsBtn.onclick = () => {
+    const shell = document.getElementById('vshell');
+    if (!document.fullscreenElement) shell.requestFullscreen().catch(() => {});
+    else document.exitFullscreen();
+  };
+
+  // ---- меню само сворачивается: 4 сек без действий ----
+  const shell = document.getElementById('vshell');
+  const ctrls = document.getElementById('vctrls');
+  function hideCtrls() { shell.classList.add('idle'); }
+  window.wakeCtrls = () => {
+    shell.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(hideCtrls, 4000);
+  };
+  ['mousemove', 'touchstart', 'keydown', 'click', 'input'].forEach(ev =>
+    shell.addEventListener(ev, wakeCtrls));
+  wakeCtrls();
+}
+
+// ================= IPTV плеер (мой плеер, живой поток) =================
+function openIptvPlayer(c) {
+  currentView = 'player';
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="player-wrap">
+    <div class="player-head"><button id="pback">← Назад</button>
+    <div class="ptitle">${c.name} — прямой эфир</div><div class="pstatus" id="pstatus">Загрузка потока…</div></div>
+    <div class="vshell" id="vshell">
+      <video id="video"></video>
+      <div class="vctrls" id="vctrls">
+        <div class="seekrow">
+          <button class="iconb" id="btn-play">▶</button>
+          <button class="iconb" id="btn-back10">⏪ 10с</button>
+          <button class="iconb" id="btn-fwd10">⏩ 10с</button>
+          <div class="vtime" id="vtime">прямой эфир</div>
+        </div>
+        <div class="vbar">
+          <div class="volrow">
+            <button class="iconb" id="btn-mute">🔊</button>
+            <input class="volumeb" id="volume" type="range" min="0" max="100" value="${Math.round(volume * 100)}" aria-label="Громкость">
+            <span class="vspd" id="vspd">1×</span>
+          </div>
+          <div class="spacer"></div>
+          <button class="iconb" id="btn-slower">−×0.25</button>
+          <button class="iconb" id="btn-faster">+×0.25</button>
+          <button class="iconb" id="btn-full" title="Во весь экран">⛶</button>
+        </div>
+      </div>
+    </div>
+    <div class="frame-note">Браузер может блокировать http-потоки с https-страницы (mixed content) — в Android-приложении каналы играют напрямую.</div>
+  </div>`;
+  document.getElementById('pback').onclick = goHome;
+  currentList = [document.getElementById('pback'), ...content.querySelectorAll('#vctrls button, .volumeb')];
+  document.getElementById('pback').focus();
+  const video = document.getElementById('video');
+  attachPlayer(video, c.url, { live: true });
+  video.addEventListener('playing', () => setPStatus('● в эфире'), { once: true });
+}
+
+function destroyPlayer() {
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  ['video', 'tvideo'].forEach(id => {
+    const v = document.getElementById(id);
+    if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
+  });
+  clearTimeout(idleTimer);
+}
+
+function goHome() {
+  destroyPlayer();
+  currentView = 'home';
+  webCtx = null;
+  buildHome();
+  restoreFocus();
+}
+
+// ================= tv24 / сайты (без изменений) =================
+function openTv24() { openFrame(TV24, 'tv24ru.ru — ТВ-передачи и шоу'); }
+
+function openFrame(url, title) {
+  currentView = 'webframe';
+  webCtx = { url };
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="web-wrap">
+    <div class="web-head"><button id="fback">← Назад</button><div class="wtitle">${title}</div>
+    <button id="sysopen">↗ Открыть в браузере</button></div>
+    <div class="frame-holder"><iframe id="frame" src="${url}" referrerpolicy="no-referrer" title="${title}"></iframe>
+    <div class="frame-note">Сайт открывается внутри приложения. Если пусто — нажмите «Открыть в браузере».</div>
+    </div></div>`;
+  document.getElementById('fback').onclick = goHome;
+  document.getElementById('sysopen').onclick = () => window.open(url, '_blank');
+  currentList = [document.getElementById('fback'), document.getElementById('sysopen')];
+  document.getElementById('fback').focus();
+}
+
+// ---- список источников шоу ----
+function openWebList(s) {
+  currentView = 'web';
+  webCtx = { showId: s.id, sites: s.sites };
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="web-wrap">
+    <div class="web-head"><button id="wback">← Назад</button><div class="wtitle">${s.name} · ${s.ch}</div></div>
+    <div class="wlist" id="wlist"></div></div>`;
+  const list = document.getElementById('wlist');
+  const back = document.getElementById('wback');
+  back.onclick = goHome;
+  currentList = [back];
+  // Быстрый поиск по этому шоу: онлайн + торренты
+  const quick = el('button', 'sitebtn gold',
+    `<span class="slabel">🔍 Найти «${s.name}» — онлайн и торренты</span>
+     <span class="srctype">▶ Rutube (без рекламы) + 🧲 rutor.is</span>`);
+  quick.onclick = () => openSearchResults(s.name);
+  currentList.push(quick);
+  list.appendChild(quick);
+  s.sites.forEach(site => {
+    const isEmbed = site.type === 'embed';
+    const b = el('button', 'sitebtn',
+      `<span class="slabel">${site.label}</span>
+       <span class="surl">${site.url.replace(/^https?:\/\//, '')}</span>
+       <span class="srctype">${isEmbed ? '▶ проиграть в приложении (Rutube, без рекламы)' : '↗ открыть сайт'}</span>`);
+    b.onclick = () => isEmbed ? openRutubeEmbed(site.url) : openSiteFrame(site, s);
+    currentList.push(b);
+    list.appendChild(b);
+  });
+  const vk = el('button', 'sitebtn',
+    `<span class="slabel">VK Видео — найти «${s.name}»</span>
+     <span class="surl">vkvideo.ru</span>
+     <span class="srctype">↗ поиск выпусков в VK (нужен вход в VK)</span>`);
+  vk.onclick = () => window.open('https://vkvideo.ru/search?q=' + encodeURIComponent(s.name), '_blank');
+  currentList.push(vk);
+  list.appendChild(vk);
+  back.focus();
+}
+
+// Rutube-эпизод по URL страницы видео → прямой поток в мой плеер
+function openRutubeEmbed(pageUrl) {
+  const m = pageUrl.match(/rutube\.ru\/video\/([a-f0-9]{32})/);
+  if (m) { playRutubeDirect(m[1], 'Rutube'); return; }
+  window.open(pageUrl, '_blank');
+}
+
+function openSiteFrame(site, s) {
+  currentView = 'webframe';
+  webCtx = { showId: s.id, url: site.url, label: site.label };
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="web-wrap">
+    <div class="web-head"><button id="fback">← К списку</button><div class="wtitle">${site.label}</div>
+    <button id="sysopen">↗ Открыть в браузере</button></div>
+    <div class="frame-holder"><iframe id="frame" src="${site.url}" referrerpolicy="no-referrer" title="${site.label}"></iframe>
+    <div class="frame-note">Многие сайты запрещают встраивание (X-Frame-Options). Если внутри пусто — нажмите «Открыть в браузере».</div>
+    </div></div>`;
+  document.getElementById('fback').onclick = () => openWebList(s);
+  document.getElementById('sysopen').onclick = () => window.open(site.url, '_blank');
+  currentList = [document.getElementById('fback'), document.getElementById('sysopen')];
+  document.getElementById('fback').focus();
+}
+
+// ================= ТОРРЕНТЫ: поиск + стриминг TorrServer =================
+function openTorrBrowser(presetQuery) {
+  currentView = 'torr';
+  const content = document.getElementById('content');
+  content.innerHTML = `<div class="web-wrap">
+    <div class="web-head"><button id="tback">← Назад</button><div class="wtitle">Торренты — поиск по трекерам</div></div>
+    <div class="srch-row">
+      <input class="torr-input" id="torr-q" placeholder="Название шоу/сезона… (например: Битва экстрасенсов)" value="${presetQuery || ''}">
+      <button class="gold" id="torr-search">🔍 Искать на rutor.is</button>
+      <button id="torr-refresh" title="Обновить список TorrServer">⟳</button>
+    </div>
+    <div class="frame-note">Поиск по rutor.is через LeoSearch-прокси. Клик по раздаче — добавить magnet в TorrServer (${TORRSERVER}) и смотреть сразу, без полной загрузки.</div>
+    <div class="reslist" id="torr-results" style="margin-top:12px"></div>
+    <div id="torr-status" class="pstatus"></div>
+    <h2 style="margin-top:18px">Активные торренты</h2>
+    <div class="torr-files" id="torrlist"></div>
+    <div class="player-wrap" id="torr-player" style="display:none">
+      <div class="player-head"><button id="tpback">← К списку файлов</button>
+      <div class="ptitle" id="tp-title"></div><div class="pstatus" id="tp-status"></div></div>
+      <div class="vshell" id="vshell">
+        <video id="tvideo"></video>
+        <div class="vctrls" id="vctrls">
+          <div class="seekrow">
+            <button class="iconb" id="btn-play">▶</button>
+            <button class="iconb" id="btn-back10">⏪ 10с</button>
+            <button class="iconb" id="btn-fwd10">⏩ 10с</button>
+            <input class="seekb" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Перемотка">
+            <div class="vtime" id="vtime">--:-- / --:--</div>
+          </div>
+          <div class="vbar">
+            <div class="volrow">
+              <button class="iconb" id="btn-mute">🔊</button>
+              <input class="volumeb" id="volume" type="range" min="0" max="100" value="${Math.round(volume * 100)}" aria-label="Громкость">
+              <span class="vspd" id="vspd">1×</span>
+            </div>
+            <div class="spacer"></div>
+            <button class="iconb" id="btn-slower">−×0.25</button>
+            <button class="iconb" id="btn-faster">+×0.25</button>
+            <button class="iconb" id="btn-full" title="Во весь экран">⛶</button>
+          </div>
+        </div>
+      </div>
+      <div class="skip-row">
+        <button class="skipb" id="sk1">+5 мин</button>
+        <button class="skipb" id="sk2">+10 мин</button>
+        <button class="skipb" id="sk3">+30 мин</button>
+        <button class="skipb" id="sk4">на начало</button>
+      </div>
+      <div class="frame-note">Торрент-файл играется сразу: TorrServer отдаёт MP4 по мере скачивания. Перемотка работает (Range-запросы).</div>
+    </div>
+    <div class="frame-note" style="margin-top:14px">Вручную: <input class="torr-input" id="magnet-in" placeholder="Вставьте magnet-ссылку или hash…" style="max-width:560px; margin-top:6px">
+      <button class="green" id="magnet-add" style="margin-top:6px">Добавить</button></div>
+  </div>`;
+  document.getElementById('tback').onclick = goHome;
+  currentList = [document.getElementById('tback'), document.getElementById('torr-q'),
+    document.getElementById('torr-search'), document.getElementById('torr-refresh')];
+  document.getElementById('tback').focus();
+  const q = document.getElementById('torr-q');
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') runTorrSearch(); });
+  document.getElementById('torr-search').onclick = runTorrSearch;
+  document.getElementById('torr-refresh').onclick = () => loadTorrList();
+  document.getElementById('magnet-add').onclick = addMagnet;
+  document.getElementById('tpback').onclick = () => {
+    destroyPlayer();
+    document.getElementById('torr-player').style.display = 'none';
+    document.getElementById('torrlist').style.display = 'flex';
+  };
+  if (presetQuery) runTorrSearch();
+  loadTorrList();
+
+  async function runTorrSearch() {
+    const query = (q.value || '').trim();
+    const box = document.getElementById('torr-results');
+    const status = document.getElementById('torr-status');
+    if (!query) { status.textContent = 'Введите название'; return; }
+    status.textContent = 'Ищу на rutor.is…';
+    box.innerHTML = '';
+    try {
+      const r = await fetch(LEOSEARCH + '/api/torrents?q=' + encodeURIComponent(query));
+      const d = await r.json();
+      (d.results || []).slice(0, 30).forEach(t => {
+        const b = el('button', 'resrow');
+        b.innerHTML = `
+          <span class="rmain"><span class="rtitle">${t.title}</span>
+            <span class="rmeta" style="display:block">rutor.is · сидов: <b class="rseed">${t.seeds}</b> · пиров: ${t.leech} · ${t.size}</span></span>
+          <span class="rseed">▶ Смотреть</span>`;
+        b.onclick = () => addMagnetAndOpen(t.magnet, t.title);
+        currentList.push(b);
+        box.appendChild(b);
+      });
+      status.textContent = (d.results || []).length ?
+        'Клик — смотреть через TorrServer (magnet добавится автоматически).' :
+        'Ничего не нашлось — трекер ищет по всем словам, попробуйте короче.';
+    } catch (e) {
+      status.textContent = 'Поиск недоступен: ' + e.message + ' (запустите node scripts/search.js)';
+    }
+  }
+}
+
+async function addMagnetAndOpen(magnet, title) {
+  // В поисковом виде нет списка TorrServer — переходим в торрент-браузер,
+  // там magnet добавится и появится список файлов.
+  if (!document.getElementById('torrlist')) {
+    openTorrBrowser('');
+    // После перехода перезаново вешаем обработчики — вызываем себя снова.
+    setTimeout(() => addMagnetAndOpen(magnet, title), 150);
+    return;
+  }
+  const status = document.getElementById('torr-status') || document.getElementById('snote') || null;
+  const say = t => { if (status) status.textContent = t; };
+  say('Добавляю в TorrServer: ' + (title || '').slice(0, 40) + '…');
+  try {
+    const r = await fetch(TORRSERVER + '/torrents', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'add', link: magnet })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (d && d.error) throw new Error(d.error);
+    say('Добавлен, жду файлы…');
+    // TorrServer готовит файлы пару секунд
+    let tries = 0;
+    const wait = setInterval(async () => {
+      tries++;
+      try {
+        const rr = await fetch(TORRSERVER + '/torrents', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'list' })
+        });
+        const torrents = await rr.json();
+        const t = torrents.find(x => x.hash === (magnet.match(/btih:([a-f0-9]{40})/i) || [])[1]);
+        if (t && (t.file_stats || []).length) {
+          clearInterval(wait);
+          say('Готово: ' + (t.name || '').slice(0, 50));
+          renderTorrFiles([t]);
+        } else if (tries > 15) {
+          clearInterval(wait);
+          say('Файлы не появились — обновите список ⟳.');
+          loadTorrList();
+        }
+      } catch (e) { /* TorrServer мог перезапуститься */ }
+    }, 2000);
+  } catch (e) {
+    say('Ошибка добавления: ' + e.message + '. TorrServer запущен?');
+  }
+}
+
+async function addMagnet() {
+  const inp = document.getElementById('magnet-in');
+  if (!inp) return;
+  const link = (inp.value || '').trim();
+  if (!link) { document.getElementById('torr-status').textContent = 'Вставьте magnet-ссылку (magnet:?xt=urn:btih:…)'; return; }
+  inp.value = '';
+  await addMagnetAndOpen(link, link.slice(0, 30));
+}
+
+async function loadTorrList() {
+  const list = document.getElementById('torrlist');
+  const status = document.getElementById('torr-status');
+  if (!list) return;
+  try {
+    const r = await fetch(TORRSERVER + '/torrents', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'list' })
+    });
+    const torrents = await r.json();
+    renderTorrFiles(torrents);
+    if (!torrents.length && status && !status.textContent) status.textContent = 'Нет активных торрентов — найдите выше или вставьте magnet.';
+  } catch (e) {
+    if (status) status.textContent = 'TorrServer недоступен на ' + TORRSERVER + ' — запустите его.';
+    list.innerHTML = '';
+    list.appendChild(el('div', 'frame-note',
+      'Как запустить TorrServer: скачайте TorrServer-gst (linux / .exe / .dmg) с github.com/YouROK/TorrServer → запустите → порт 8090. Android: приложение TorrServe из Google Play.'));
+  }
+}
+
+function renderTorrFiles(torrents) {
+  const list = document.getElementById('torrlist');
+  if (!list) return;
+  list.innerHTML = '';
+  torrents.forEach(t => {
+    const head = el('div', null, `<b>${t.name || t.title || t.hash}</b> · ${t.stat_string || ''}`);
+    head.style.cssText = 'color:var(--gold);margin-top:8px';
+    list.appendChild(head);
+    (t.file_stats || []).forEach(f => {
+      const b = el('button', 'torrfile',
+        `<span class="fname">${f.path.split('/').pop()}</span>
+         <span class="fsize">${(f.length / 1048576).toFixed(0)} МБ</span>`);
+      b.onclick = () => playTorrFile(t.hash, f.id, f.path);
+      currentList.push(b);
+      list.appendChild(b);
+    });
+    const drop = el('button', null, '✕ Удалить ' + (t.name || t.hash.slice(0, 12)));
+    drop.onclick = async () => {
+      await fetch(TORRSERVER + '/torrents', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'drop', hash: t.hash })
+      });
+      loadTorrList();
+    };
+    currentList.push(drop);
+    list.appendChild(drop);
+  });
+}
+
+function playTorrFile(hash, index, path) {
+  const streamUrl = `${TORRSERVER}/play/${hash}/${index}`;
+  document.getElementById('torrlist').style.display = 'none';
+  const pw = document.getElementById('torr-player');
+  pw.style.display = 'flex';
+  document.getElementById('tp-title').textContent = path.split('/').pop();
+  const video = document.getElementById('tvideo');
+  document.getElementById('tp-status').textContent = 'Подключение к торренту…';
+  attachPlayer(video, streamUrl, { live: false });
+  video.addEventListener('playing', () => {
+    document.getElementById('tp-status').textContent = '● играет с торрента';
+  }, { once: true });
+  currentList = [document.getElementById('tpback'), ...document.querySelectorAll('#torr-player #vctrls button, #torr-player .seekb, #torr-player .volumeb, #torr-player .skipb')];
+}
+
+// ================= избранное, фокус, пульт =================
+function toggleFav(id) {
+  const i = favorites.indexOf(id);
+  if (i >= 0) favorites.splice(i, 1); else favorites.push(id);
+  localStorage.setItem('leotv_fav', JSON.stringify(favorites));
+  buildHome(); restoreFocus();
+}
+
+function restoreFocus() {
+  if (currentList.length) {
+    focusIdx = Math.min(focusIdx, currentList.length - 1);
+    if (currentList[focusIdx]) currentList[focusIdx].focus();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Backspace' || e.key === 'GoBack' || e.key === 'BrowserBack') {
+    if (currentView !== 'home') { e.preventDefault(); goHome(); }
+    return;
+  }
+  // Пробел — пауза в плеере
+  if (e.key === ' ' && currentView === 'player') {
+    const v = document.getElementById('video') || document.getElementById('tvideo');
+    if (v) { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+    return;
+  }
+  if (e.key === 'Enter' || e.key === 'OK') {
+    const a = document.activeElement;
+    if (a && a.classList && a.classList.contains('tile')) { activateTile(a); return; }
+    return;
+  }
+  const cols = 4;
+  const dir = { ArrowUp: -cols, ArrowDown: cols, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (dir === undefined || !currentList.length) return;
+  e.preventDefault();
+  let idx = focusIdx;
+  if (currentView === 'home') {
+    idx = (idx + dir + currentList.length * 2) % currentList.length;
+  } else {
+    idx = Math.min(Math.max(idx + dir, 0), currentList.length - 1);
+  }
+  focusIdx = idx;
+  if (currentList[idx]) currentList[idx].focus();
+});
+
+document.addEventListener('click', (e) => {
+  if (e.target.classList && e.target.classList.contains('star')) {
+    e.stopPropagation();
+    toggleFav(e.target.dataset.star);
+    return;
+  }
+  const tile = e.target.closest && e.target.closest('.tile');
+  if (tile) activateTile(tile);
+});
+
+document.addEventListener('focusin', (e) => {
+  const i = currentList.indexOf(e.target);
+  if (i >= 0) focusIdx = i;
+});
+
+const ap = document.getElementById('autoplay-chk');
+ap.checked = autoPlay;
+ap.onchange = () => {
+  autoPlay = ap.checked;
+  localStorage.setItem('leotv_autoplay', autoPlay ? '1' : '0');
+};
+
+// ---- init ----
+buildHome();
+if (autoPlay) {
+  const favCh = CHANNELS.find(c => favorites.includes(c.id));
+  openIptvPlayer(favCh || CHANNELS[0]);
+} else {
+  restoreFocus();
+}
+</script>
+</body>
+</html>
