@@ -51,6 +51,17 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
+        // === ТВ-экран на весь экран ===
+        // На ТВ density 2.0 → viewport всего ~960px, дизайн шире → обрезание.
+        // 1) meta viewport width=1280 в index.html задаёт макет 1280 CSS px.
+        // 2) LOAD_DISPLAY_WIDTH... нет: используем overview — WebView сам отмасштабирует
+        //    макет 1280 на весь физический экран (1920 и т.д.).
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        // Фиксируем системный масштаб шрифтов/плотности, чтобы вёрстка не плыла:
+        s.setTextZoom(100);
+        // На случай ТВ, где WebView всё же даёт узкий viewport — принудительно задаём окно 1280:
+        web.setInitialScale(0);
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onShowCustomView(View view, CustomViewCallback cb) {
                 // fullscreen video
@@ -74,6 +85,14 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 // Прячем фокус по умолчанию, пусть приложение само расставляет
                 view.requestFocus();
+                // Защита от узкого viewport на ТВ: если макет шире окна — растягиваем <html> на 100%
+                view.evaluateJavascript(
+                    "try{var w=window.innerWidth,h=window.innerHeight;" +
+                    "document.documentElement.style.overflowX='hidden';" +
+                    "if(document.body && document.body.scrollWidth > w + 4){" +
+                    " document.body.style.zoom = w/1280;" +
+                    "}}" +
+                    "catch(e){}()", null);
             }
         });
         // Кнопка BACK пульта → приложение обрабатывает: JS keydown Back/GoBack
@@ -85,6 +104,24 @@ public class MainActivity extends Activity {
     }
 
     private View fullscreenView;
+
+    @Override protected void onResume() {
+        super.onResume();
+        hideSystemBars();
+        web.resumeTimers();
+    }
+
+    /** Immersive: прячем статус- и навигационную панели — ТВ-экран весь наш. */
+    private void hideSystemBars() {
+        View decor = getWindow().getDecorView();
+        decor.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
 
     @Override protected void onDestroy() {
         if (server != null) server.stop();
