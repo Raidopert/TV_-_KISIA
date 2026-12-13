@@ -355,6 +355,7 @@ function saveUserShows() { localStorage.setItem('ek2_user_shows', JSON.stringify
 let focusIdx = 0;
 let currentList = [];
 let hls = null;
+let streamRetries = 0; // счётчик авто-восстановлений потока (сбрасывается при новом запуске)
 let currentView = 'home';
 let idleTimer = null;
 let favorites = JSON.parse(localStorage.getItem('leotv_fav') || '[]');
@@ -721,9 +722,25 @@ async function playRutubeDirect(vid, title) {
     const d = await r.json();
     if (!d.stream) throw new Error(d.error || 'нет потока');
     document.getElementById('pstatus').textContent = 'поток готов';
-    attachPlayer(document.getElementById('video'), d.stream, { live: false });
+    attachPlayer(document.getElementById('video'), d.stream, { live: false, vid });
   } catch (e) {
     document.getElementById('pstatus').textContent = 'Ошибка: ' + e.message + ' (прокси LeoSearch запущен?)';
+  }
+}
+
+// повторный запрос стрима при фейле потока (обновляет balancer-URL с новыми guids)
+async function retryRutubeStream(vid, reason) {
+  try {
+    setPStatus('восстанавливаю поток… (' + reason + ')');
+    const r = await fetch(LEOSEARCH + '/api/rutube/stream?vid=' + vid);
+    const d = await r.json();
+    if (!d.stream) throw new Error(d.error || 'нет потока');
+    const video = document.getElementById('video');
+    if (!video) return; // пользователь ушёл с экрана
+    attachPlayer(video, d.stream, { live: false, vid });
+    if (streamRetries >= 3) { setPStatus('поток нестабилен — попробуйте позже'); }
+  } catch (e) {
+    setPStatus('Не восстановилось: ' + e.message);
   }
 }
 
@@ -731,10 +748,32 @@ async function playRutubeDirect(vid, title) {
 function attachPlayer(video, src, opts = {}) {
   destroyPlayer();
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ liveDurationInfinity: !!opts.live, maxBufferLength: opts.live ? 4 : 30 });
+    hls = new Hls({
+      liveDurationInfinity: !!opts.live,
+      maxBufferLength: opts.live ? 4 : 30,
+      manifestLoadPolicy: {
+        default: { maxTimeToFirstByteMs: 20000, maxTimeToLastByteMs: 30000, timeoutRetryCount: { maxNumRetry: 4, retryDelayMs: 500, maxRetryDelayMs: 8000 }, errorRetryCount: { maxNumRetry: 6, retryDelayMs: 500, maxRetryDelayMs: 8000 } },
+        dangerousLive: { maxTimeToFirstByteMs: 20000, maxTimeToLastByteMs: 30000, timeoutRetryCount: { maxNumRetry: 4, retryDelayMs: 500, maxRetryDelayMs: 8000 }, errorRetryCount: { maxNumRetry: 6, retryDelayMs: 500, maxRetryDelayMs: 8000 } }
+      },
+      playlistLoadPolicy: {
+        default: { maxTimeToFirstByteMs: 20000, maxTimeToLastByteMs: 30000, timeoutRetryCount: { maxNumRetry: 4, retryDelayMs: 500, maxRetryDelayMs: 8000 }, errorRetryCount: { maxNumRetry: 6, retryDelayMs: 500, maxRetryDelayMs: 8000 } }
+      }
+    });
     hls.attachMedia(video);
     hls.on(Hls.Events.ERROR, (ev, data) => {
-      if (data.fatal) setPStatus('Ошибка потока. ' + (data.details || ''));
+      const kind = data.details || '';
+      if (data.fatal) {
+        // манифест/плейлист 403-плавает: пробуем заново получить URL стрима
+        if (opts.vid && streamRetries < 3 &&
+            (kind.indexOf('Manifest') >= 0 || kind.indexOf('Playlist') >= 0 || (data.response && data.response.code))) {
+          streamRetries++;
+          const code = data.response && data.response.code;
+          setPStatus('Ошибка манифеста ' + (code || kind) + ' — запрашиваю поток заново…');
+          retryRutubeStream(opts.vid, kind || code);
+          return;
+        }
+        setPStatus('Ошибка потока. ' + kind);
+      }
     });
     hls.loadSource(src);
   } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -1241,19 +1280,66 @@ document.addEventListener('keydown', (e) => {
     if (a && a.classList && a.classList.contains('tile')) { activateTile(a); return; }
     return;
   }
-  const cols = 4;
-  const dir = { ArrowUp: -cols, ArrowDown: cols, ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (dir === undefined || !currentList.length) return;
+  // ===== Пространственная навигация по реальной геометрии (как в Android TV) =====
+  const dirMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  const dir = dirMap[e.key];
+  if (dir === undefined) return;
+  const active = document.activeElement;
+  // ввод текста — стрелки не трогаем (курсор в поле)
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && dir !== 'up' && dir !== 'down') return;
+  if (!currentList.length) return;
   e.preventDefault();
-  let idx = focusIdx;
-  if (currentView === 'home') {
-    idx = (idx + dir + currentList.length * 2) % currentList.length;
-  } else {
-    idx = Math.min(Math.max(idx + dir, 0), currentList.length - 1);
+
+  // собираем прямоугольники всех достижимых элементов
+  const rects = currentList.filter(t => t.offsetParent !== null && !t.disabled).map(t => {
+    const r = t.getBoundingClientRect();
+    return { t, r };
+  });
+  if (!rects.length) return;
+  const ar = (active && active.getBoundingClientRect) ? active.getBoundingClientRect() : null;
+
+  let target = null;
+  if (ar && ar.width + ar.height > 0) {
+    target = pickSpatial(rects, { t: active, r: ar }, dir);
   }
-  focusIdx = idx;
-  if (currentList[idx]) currentList[idx].focus();
+  if (!target) target = rects[0]; // не нашли — на первый элемент
+
+  target.t.focus();
+  target.t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  focusIdx = currentList.indexOf(target.t);
 });
+
+/** Выбор ближайшего элемента в направлении по геометрии (DPAD-навигация ТВ). */
+function pickSpatial(rects, cur, dir) {
+  const c = cur.r, EPS = 2;
+  let best = null, bestScore = Infinity;
+  for (const it of rects) {
+    if (it.t === cur.t) continue;
+    const r = it.r;
+    let main, mainCur, cross, crossCur;
+    if (dir === 'up' || dir === 'down') {
+      main = dir === 'up' ? c.top - r.bottom : r.top - c.bottom; // зазор по вертикали
+      mainCur = dir === 'up' ? c.top : c.bottom;
+      cross = Math.max(0, Math.max(r.left - c.right, c.left - r.right)); // горизонтальный вынос
+      crossCur = (c.left + c.right) / 2;
+    } else {
+      main = dir === 'left' ? c.left - r.right : r.left - c.right;
+      mainCur = dir === 'left' ? c.left : c.right;
+      cross = Math.max(0, Math.max(r.top - c.bottom, c.top - r.bottom));
+      crossCur = (c.top + c.bottom) / 2;
+    }
+    if (main < -EPS) continue; // элемент позади текущего
+    // перекрывающиеся по главной оси (main<0<EPS) допускаем с нулевым зазором
+    const gap = Math.max(0, main);
+    const crossCenter = (dir === 'up' || dir === 'down')
+      ? Math.abs((r.left + r.right) / 2 - crossCur)
+      : Math.abs((r.top + r.bottom) / 2 - crossCur);
+    // главный критерий: ближе по направлению; при равных — меньше поперечный вынос
+    const score = gap * 10 + cross * 4 + crossCenter * 0.15;
+    if (score < bestScore) { bestScore = score; best = it; }
+  }
+  return best;
+}
 
 document.addEventListener('click', (e) => {
   if (e.target.classList && e.target.classList.contains('star')) {

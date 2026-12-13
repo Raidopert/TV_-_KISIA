@@ -259,14 +259,24 @@ public class LeoSearchServer {
             String m3u8 = extractBalancer(r.text());
             if (m3u8 == null) { jsonOut(out, 200, "{\"error\":\"нет стрима (возможно, дрянской регион/DRM)\"}"); return; }
             jsonOut(out, 200, "{\"stream\":\"http://127.0.0.1:" + port + "/api/hls?url=" + enc(m3u8)
-                    + "\",\"origin\":\"" + m3u8 + "\"}");
+                    + "\",\"origin\":\"" + m3u8 + "\",\"vid\":\"" + vid + "\"}");
             return;
         }
 
         if (path.equals("/api/hls")) {
             String url = q.get("url") != null ? q.get("url") : "";
             if (!url.startsWith("http")) { respond(out, 400, "text/plain", b("url?")); return; }
-            hlsProxy(out, url);
+            // Балансировщик Rutube плавуче отдаёт 403 — ретраим до 3 раз с паузой
+            Fetch r = null;
+            for (int attempt = 0; attempt < 3; attempt++) {
+                r = fetch(url, null, REFERER_RUTUBE, "*/*");
+                if (r.code == 200) break;
+                Log.w(TAG, "hls attempt " + attempt + " code " + r.code + " " + url.substring(0, Math.min(70, url.length())));
+                if (r.code != 403 && r.code != 429 && r.code != 404) break; // ретраим только плавающие ошибки
+                try { Thread.sleep(700L * (attempt + 1)); } catch (InterruptedException ie) { break; }
+            }
+            if (r == null || r.code != 200) { respond(out, 502, "text/plain", b("upstream " + (r != null ? r.code : 0) + " after retries")); return; }
+            hlsProxyData(out, url, r);
             return;
         }
 
@@ -472,6 +482,10 @@ public class LeoSearchServer {
     private void hlsProxy(OutputStream out, String target) throws IOException {
         Fetch r = fetch(target, null, REFERER_RUTUBE, "*/*");
         if (r.code != 200) { respond(out, 502, "text/plain", b("upstream " + r.code)); return; }
+        hlsProxyData(out, target, r);
+    }
+
+    private void hlsProxyData(OutputStream out, String target, Fetch r) throws IOException {
         String body = r.text();
         boolean isManifest = target.contains(".m3u8") || body.contains("#EXTM3U") || body.contains("#EXT-X");
         if (!isManifest) {
